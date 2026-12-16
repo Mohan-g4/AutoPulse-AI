@@ -1,0 +1,6 @@
+{
+  "name": "AutoPulse AI",
+  "description": "AI-Based Vehicle Fault Prediction and Predictive Maintenance System for Cars",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

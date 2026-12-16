@@ -1,0 +1,225 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNum(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 240));
+    }
+
+    function ownsVehicle(vehicleId) {
+      return isValidId(vehicleId) &&
+        exists(/databases/$(database)/documents/vehicles/$(vehicleId)) &&
+        get(/databases/$(database)/documents/vehicles/$(vehicleId)).data.ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt']) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.uid) &&
+        isValidStr(data.displayName, 1, 100) &&
+        isValidStr(data.email, 3, 160) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll([
+          'ownerId', 'make', 'model', 'year', 'vin', 'bodyType',
+          'mileageKm', 'healthScore', 'riskLevel', 'nextServiceKm',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'make', 'model', 'year', 'vin', 'bodyType',
+          'mileageKm', 'healthScore', 'riskLevel', 'nextServiceKm',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidStr(data.make, 1, 50) &&
+        isValidStr(data.model, 1, 60) &&
+        data.year is int && data.year >= 1980 && data.year <= 2030 &&
+        isValidStr(data.vin, 5, 25) &&
+        data.bodyType in ['sedan', 'suv', 'hybrid'] &&
+        isValidNum(data.mileageKm, 0, 2000000) &&
+        isValidNum(data.healthScore, 0, 100) &&
+        data.riskLevel in ['nominal', 'watch', 'critical'] &&
+        isValidNum(data.nextServiceKm, 0, 2500000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDiagnosticScan(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleId', 'mileageKm', 'engineTempC', 'oilPressurePsi',
+          'batteryVoltage', 'coolantLevelPct', 'rpmIdle', 'brakePadMm',
+          'vibrationRms', 'fuelTrimPct', 'dtcCodes', 'overallRiskScore',
+          'riskLevel', 'predictedFaults', 'aiSummary', 'recommendedAction',
+          'estimatedRulDays', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'vehicleId', 'mileageKm', 'engineTempC', 'oilPressurePsi',
+          'batteryVoltage', 'coolantLevelPct', 'rpmIdle', 'brakePadMm',
+          'vibrationRms', 'fuelTrimPct', 'dtcCodes', 'overallRiskScore',
+          'riskLevel', 'predictedFaults', 'aiSummary', 'recommendedAction',
+          'estimatedRulDays', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.vehicleId) &&
+        isValidNum(data.mileageKm, 0, 2000000) &&
+        isValidNum(data.engineTempC, -40, 200) &&
+        isValidNum(data.oilPressurePsi, 0, 150) &&
+        isValidNum(data.batteryVoltage, 0, 30) &&
+        isValidNum(data.coolantLevelPct, 0, 100) &&
+        isValidNum(data.rpmIdle, 0, 10000) &&
+        isValidNum(data.brakePadMm, 0, 30) &&
+        isValidNum(data.vibrationRms, 0, 50) &&
+        isValidNum(data.fuelTrimPct, -50, 50) &&
+        isBoundedStringList(data.dtcCodes, 10) &&
+        isValidNum(data.overallRiskScore, 0, 100) &&
+        data.riskLevel in ['nominal', 'watch', 'critical'] &&
+        isBoundedStringList(data.predictedFaults, 10) &&
+        isValidStr(data.aiSummary, 1, 2000) &&
+        isValidStr(data.recommendedAction, 1, 1000) &&
+        isValidNum(data.estimatedRulDays, 0, 3650) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMaintenanceTask(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleId', 'title', 'subsystem', 'priority',
+          'status', 'dueMileageKm', 'dueDate', 'estimatedCostUsd',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'vehicleId', 'title', 'subsystem', 'priority',
+          'status', 'dueMileageKm', 'dueDate', 'estimatedCostUsd',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.vehicleId) &&
+        isValidStr(data.title, 1, 120) &&
+        data.subsystem in ['Engine', 'Cooling', 'Electrical', 'Brakes', 'Transmission', 'General'] &&
+        data.priority in ['low', 'medium', 'high', 'critical'] &&
+        data.status in ['scheduled', 'in_progress', 'completed'] &&
+        isValidNum(data.dueMileageKm, 0, 2500000) &&
+        isValidStr(data.dueDate, 1, 30) &&
+        isValidNum(data.estimatedCostUsd, 0, 50000) &&
+        isValidStr(data.notes, 0, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Users collection (PII isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName']);
+      allow delete: if false;
+    }
+
+    // Vehicles collection
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(vehicleId) &&
+        isValidVehicle(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(vehicleId) &&
+        isValidVehicle(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['mileageKm', 'healthScore', 'riskLevel', 'nextServiceKm', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['make', 'model', 'year', 'vin', 'bodyType', 'mileageKm', 'nextServiceKm', 'updatedAt'])
+        );
+      allow delete: if isValidId(vehicleId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // Diagnostic Scans collection (append-only audit log)
+    match /diagnosticScans/{scanId} {
+      allow get: if isValidId(scanId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(scanId) &&
+        isValidDiagnosticScan(incoming()) &&
+        incoming().createdAt == request.time &&
+        ownsVehicle(incoming().vehicleId);
+      allow update: if false;
+      allow delete: if isValidId(scanId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // Maintenance Tasks collection (with terminal state lock)
+    match /maintenanceTasks/{taskId} {
+      allow get: if isValidId(taskId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(taskId) &&
+        isValidMaintenanceTask(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsVehicle(incoming().vehicleId);
+      allow update: if isVerifiedUser() && isValidId(taskId) &&
+        isValidMaintenanceTask(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        existing().status != 'completed' &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().vehicleId == existing().vehicleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subsystem', 'priority', 'dueMileageKm', 'dueDate', 'estimatedCostUsd', 'notes', 'updatedAt'])
+        );
+      allow delete: if isValidId(taskId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated fleet operator or vehicle owner profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A monitored passenger vehicle with baseline health and mileage metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "make": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "year": { "type": "integer" },
+        "vin": { "type": "string", "minLength": 5, "maxLength": 25 },
+        "bodyType": { "type": "string", "enum": ["sedan", "suv", "hybrid"] },
+        "mileageKm": { "type": "number" },
+        "healthScore": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["nominal", "watch", "critical"] },
+        "nextServiceKm": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "make",
+        "model",
+        "year",
+        "vin",
+        "bodyType",
+        "mileageKm",
+        "healthScore",
+        "riskLevel",
+        "nextServiceKm",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiagnosticScan": {
+      "title": "DiagnosticScan",
+      "description": "OBD-II and sensor telemetry reading paired with AI fault prediction output.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mileageKm": { "type": "number" },
+        "engineTempC": { "type": "number" },
+        "oilPressurePsi": { "type": "number" },
+        "batteryVoltage": { "type": "number" },
+        "coolantLevelPct": { "type": "number" },
+        "rpmIdle": { "type": "number" },
+        "brakePadMm": { "type": "number" },
+        "vibrationRms": { "type": "number" },
+        "fuelTrimPct": { "type": "number" },
+        "dtcCodes": { "type": "array" },
+        "overallRiskScore": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["nominal", "watch", "critical"] },
+        "predictedFaults": { "type": "array" },
+        "aiSummary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "recommendedAction": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "estimatedRulDays": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "vehicleId",
+        "mileageKm",
+        "engineTempC",
+        "oilPressurePsi",
+        "batteryVoltage",
+        "coolantLevelPct",
+        "rpmIdle",
+        "brakePadMm",
+        "vibrationRms",
+        "fuelTrimPct",
+        "dtcCodes",
+        "overallRiskScore",
+        "riskLevel",
+        "predictedFaults",
+        "aiSummary",
+        "recommendedAction",
+        "estimatedRulDays",
+        "createdAt"
+      ]
+    },
+    "MaintenanceTask": {
+      "title": "MaintenanceTask",
+      "description": "Predictive or scheduled maintenance item linked to a vehicle.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subsystem": { "type": "string", "enum": ["Engine", "Cooling", "Electrical", "Brakes", "Transmission", "General"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["scheduled", "in_progress", "completed"] },
+        "dueMileageKm": { "type": "number" },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "estimatedCostUsd": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "vehicleId",
+        "title",
+        "subsystem",
+        "priority",
+        "status",
+        "dueMileageKm",
+        "dueDate",
+        "estimatedCostUsd",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile isolated to the authenticated owner."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Registered vehicles owned by the user."
+    },
+    "/diagnosticScans/{scanId}": {
+      "schema": { "$ref": "#/entities/DiagnosticScan" },
+      "description": "Historical and real-time diagnostic sensor telemetry scans with AI fault predictions."
+    },
+    "/maintenanceTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/MaintenanceTask" },
+      "description": "Predictive and scheduled maintenance tasks tied to vehicles."
+    }
+  }
+}
