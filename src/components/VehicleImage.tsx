@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Car } from 'lucide-react';
 import type { VehicleBodyType } from '../lib/types';
 
-export type VehicleAssetKind = VehicleBodyType | 'cutaway';
+export type VehicleAssetKind = VehicleBodyType | 'cutaway' | 'backdrop';
 
 const ASSET_MAP: Record<VehicleAssetKind, string> = {
   cutaway: '/src/assets/images/vehicle_cutaway_diagram_1797394766438.jpg',
   sedan: '/src/assets/images/sedan_studio_side_1797394767968.jpg',
   suv: '/src/assets/images/suv_studio_side_1797394768643.jpg',
   hybrid: '/src/assets/images/hybrid_studio_side_1797394768592.jpg',
+  backdrop: '/src/assets/images/automotive_studio_backdrop_1797405305715.jpg',
 };
 
 interface Props {

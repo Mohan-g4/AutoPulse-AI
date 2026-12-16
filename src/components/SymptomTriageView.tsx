@@ -5,6 +5,8 @@ import type {
   SymptomTriageResult,
   VehicleRecord,
 } from '../lib/types';
+import { LikeButton } from './LikeButton';
+import { MechanicalLoader } from './MechanicalLoader';
 import { RiskIndicator } from './OverviewView';
 
 interface Props {
@@ -147,7 +149,7 @@ export function SymptomTriageView({ vehicle, latestScan, onAddVehicle }: Props) 
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+              className="btn-motion px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {loading ? 'Diagnosing...' : 'Analyze Symptoms'}
             </button>
@@ -156,9 +158,17 @@ export function SymptomTriageView({ vehicle, latestScan, onAddVehicle }: Props) 
       </section>
 
       <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-slate-900">Triage Assessment</h2>
-          {result && <RiskIndicator level={result.urgency} />}
+          <div className="flex items-center gap-2.5">
+            {result && (
+              <LikeButton
+                storageKey={`triage_${vehicle.id}_${result.urgency}`}
+                label="Like Assessment"
+              />
+            )}
+            {result && <RiskIndicator level={result.urgency} />}
+          </div>
         </div>
 
         {!result && !loading && (
@@ -174,11 +184,14 @@ export function SymptomTriageView({ vehicle, latestScan, onAddVehicle }: Props) 
         )}
 
         {loading && (
-          <div className="space-y-4 py-4 animate-pulse">
-            <div className="h-14 bg-slate-100 rounded-lg" />
-            <div className="h-24 bg-slate-100 rounded-lg" />
-            <div className="h-24 bg-slate-100 rounded-lg" />
-          </div>
+          <MechanicalLoader
+            title="Running Mechanical Symptom Triage"
+            stages={[
+              'Mapping reported noises & vibration cues to assemblies...',
+              'Correlating symptoms with stored OBD-II sensor telemetry...',
+              'Assembling technician inspection checklist & safety guidance...',
+            ]}
+          />
         )}
 
         {result && !loading && (

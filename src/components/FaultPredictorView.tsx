@@ -11,6 +11,8 @@ import type {
   TelemetryInput,
   VehicleRecord,
 } from '../lib/types';
+import { LikeButton } from './LikeButton';
+import { MechanicalLoader } from './MechanicalLoader';
 import { RiskIndicator } from './OverviewView';
 
 interface Props {
@@ -169,7 +171,7 @@ export function FaultPredictorView({
                     mileageKm: prev.mileageKm,
                   }))
                 }
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-white hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="btn-motion px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-white hover:text-slate-900 rounded-md whitespace-nowrap shrink-0"
               >
                 {preset.label}
               </button>
@@ -265,7 +267,7 @@ export function FaultPredictorView({
                   type="button"
                   title={meta.description}
                   onClick={() => toggleDtc(code)}
-                  className={`px-2.5 py-1.5 text-xs font-mono rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`btn-motion px-2.5 py-1.5 text-xs font-mono rounded-md border whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -309,7 +311,7 @@ export function FaultPredictorView({
             type="button"
             onClick={handleRunDiagnosis}
             disabled={running}
-            className="px-5 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+            className="btn-motion px-5 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             {running ? 'Analyzing Telemetry...' : 'Run AI Fault Prediction'}
           </button>
@@ -318,11 +320,19 @@ export function FaultPredictorView({
 
       {/* Right Column: AI Prediction Output */}
       <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-slate-900">
             AI Fault Prediction Report
           </h2>
-          {report && <RiskIndicator level={report.riskLevel} />}
+          <div className="flex items-center gap-2.5">
+            {report && (
+              <LikeButton
+                storageKey={`report_${vehicle.id}_${report.healthScore}_${report.estimatedRulDays}`}
+                label="Like Report"
+              />
+            )}
+            {report && <RiskIndicator level={report.riskLevel} />}
+          </div>
         </div>
 
         {!report && !running && (
@@ -338,11 +348,7 @@ export function FaultPredictorView({
         )}
 
         {running && (
-          <div className="space-y-4 py-6 animate-pulse">
-            <div className="h-16 bg-slate-100 rounded-lg" />
-            <div className="h-24 bg-slate-100 rounded-lg" />
-            <div className="h-28 bg-slate-100 rounded-lg" />
-          </div>
+          <MechanicalLoader title="Running AI Fault Prediction" />
         )}
 
         {report && !running && (

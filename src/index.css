@@ -21,3 +21,149 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Precision compositor-only mechanical animations */
+@keyframes gear-spin-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gear-spin-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes piston-stroke-a {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(18px);
+  }
+}
+
+@keyframes piston-stroke-b {
+  0%, 100% {
+    transform: translateY(18px);
+  }
+  50% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes conrod-swing-a {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes conrod-swing-b {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes like-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28) rotate(-6deg);
+  }
+  75% {
+    transform: scale(0.94) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-gear-cw {
+  animation: gear-spin-cw 3.6s linear infinite;
+}
+
+.animate-gear-ccw {
+  animation: gear-spin-ccw 2.7s linear infinite;
+}
+
+.animate-fan-cw {
+  animation: gear-spin-cw 1.8s linear infinite;
+}
+
+.animate-piston-a {
+  animation: piston-stroke-a 0.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.animate-piston-b {
+  animation: piston-stroke-b 0.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.animate-conrod-a {
+  animation: conrod-swing-a 0.9s ease-in-out infinite;
+}
+
+.animate-conrod-b {
+  animation: conrod-swing-b 0.9s ease-in-out infinite;
+}
+
+.animate-like-pop {
+  animation: like-pop 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Tactile button micro-interactions */
+.btn-motion {
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.btn-motion:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16);
+}
+
+.btn-motion:active:not(:disabled) {
+  transform: translateY(0px) scale(0.97);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gear-cw,
+  .animate-gear-ccw,
+  .animate-fan-cw,
+  .animate-piston-a,
+  .animate-piston-b,
+  .animate-conrod-a,
+  .animate-conrod-b,
+  .animate-like-pop {
+    animation: none !important;
+  }
+
+  .btn-motion:hover:not(:disabled),
+  .btn-motion:active:not(:disabled) {
+    transform: none !important;
+  }
+}

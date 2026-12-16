@@ -6,6 +6,7 @@ import type {
   RiskLevel,
   VehicleRecord,
 } from '../lib/types';
+import { LikeButton } from './LikeButton';
 import { TelemetryTrendChart } from './TelemetryTrendChart';
 import { VehicleImage } from './VehicleImage';
 
@@ -163,18 +164,23 @@ export function OverviewView({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <LikeButton
+                  storageKey={`vehicle_${vehicle.id}`}
+                  variant="heart"
+                  label="Like"
+                />
                 <button
                   type="button"
                   onClick={() => onNavigate('predictor')}
-                  className="px-3.5 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                  className="btn-motion px-3.5 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0"
                 >
                   Run AI Fault Scan
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('triage')}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  className="btn-motion px-3.5 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0"
                 >
                   Triage Symptoms
                 </button>
@@ -235,11 +241,19 @@ export function OverviewView({
 
           {/* Latest AI Fault Prediction Summary */}
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <h3 className="text-base font-semibold text-slate-900">
                 Latest AI Fault Diagnosis
               </h3>
-              {latestScan && <RiskIndicator level={latestScan.riskLevel} />}
+              <div className="flex items-center gap-3">
+                {latestScan && (
+                  <LikeButton
+                    storageKey={`scan_${latestScan.id}`}
+                    label="Like Report"
+                  />
+                )}
+                {latestScan && <RiskIndicator level={latestScan.riskLevel} />}
+              </div>
             </div>
 
             {latestScan ? (

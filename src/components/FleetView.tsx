@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { VehicleRecord } from '../lib/types';
+import { LikeButton } from './LikeButton';
 import { RiskIndicator } from './OverviewView';
 import { VehicleImage } from './VehicleImage';
 
@@ -111,18 +112,25 @@ export function FleetView({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => onSelectVehicle(car.id)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                        isSelected
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
-                      }`}
-                    >
-                      {isSelected ? 'Active Vehicle' : 'Inspect Vehicle'}
-                    </button>
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectVehicle(car.id)}
+                        className={`btn-motion px-3 py-1.5 text-xs font-medium rounded-lg ${
+                          isSelected
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                        }`}
+                      >
+                        {isSelected ? 'Active Vehicle' : 'Inspect Vehicle'}
+                      </button>
+                      <LikeButton
+                        storageKey={`vehicle_${car.id}`}
+                        variant="heart"
+                        label="Like"
+                      />
+                    </div>
 
                     <div className="flex items-center gap-1">
                       <button

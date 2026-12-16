@@ -9,8 +9,17 @@ interface Props {
 
 export function LandingAuthView({ onSignIn, loading, authError }: Props) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col relative isolate">
+      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden" aria-hidden="true">
+        <VehicleImage
+          kind="backdrop"
+          alt="Automotive diagnostic bay backdrop"
+          className="w-full h-full object-cover opacity-25"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#F8FAFC]/85 via-[#F8FAFC]/88 to-[#F8FAFC]/95" />
+      </div>
+
+      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-sm">
         <div className="max-w-[1280px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <span className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
             AutoPulse AI
@@ -34,7 +43,7 @@ export function LandingAuthView({ onSignIn, loading, authError }: Props) {
               type="button"
               onClick={onSignIn}
               disabled={loading}
-              className="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+              className="btn-motion px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {loading ? 'Signing in...' : 'Sign in with Google'}
             </button>
@@ -59,10 +68,10 @@ export function LandingAuthView({ onSignIn, loading, authError }: Props) {
                 type="button"
                 onClick={onSignIn}
                 disabled={loading}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+                className="btn-motion group inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 {loading ? 'Connecting...' : 'Sign in with Google'}
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
               </button>
               <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
