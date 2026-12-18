@@ -79,11 +79,23 @@ export function SymptomTriageView({ vehicle, latestScan, onAddVehicle }: Props) 
             : null,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Symptom triage request failed.');
+      const rawBody = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : {};
+      } catch {
+        throw new Error(
+          res.status === 404
+            ? 'Symptom triage endpoint (/api/symptom-triage) was not found on this deployment. Push the latest /api folder to GitHub, add GEMINI_API_KEY in Vercel Environment Variables, and redeploy.'
+            : `Unexpected server response (${res.status}): ${rawBody.slice(0, 120)}`,
+        );
       }
-      setResult(data as SymptomTriageResult);
+      if (!res.ok) {
+        throw new Error(
+          typeof data.error === 'string' ? data.error : 'Symptom triage request failed.',
+        );
+      }
+      setResult(data as unknown as SymptomTriageResult);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to analyze symptoms.');
     } finally {

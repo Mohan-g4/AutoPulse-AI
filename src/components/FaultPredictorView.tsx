@@ -114,11 +114,23 @@ export function FaultPredictorView({
           telemetry,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'AI diagnostic request failed.');
+      const rawBody = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : {};
+      } catch {
+        throw new Error(
+          res.status === 404
+            ? 'Diagnostic endpoint (/api/diagnose) was not found on this deployment. Push the latest /api folder to GitHub, add GEMINI_API_KEY in Vercel Environment Variables, and redeploy.'
+            : `Unexpected server response (${res.status}): ${rawBody.slice(0, 120)}`,
+        );
       }
-      const typedReport = data as AiDiagnosticReport;
+      if (!res.ok) {
+        throw new Error(
+          typeof data.error === 'string' ? data.error : 'AI diagnostic request failed.',
+        );
+      }
+      const typedReport = data as unknown as AiDiagnosticReport;
       setReport(typedReport);
       await onScanSaved(vehicle, telemetry, typedReport);
     } catch (err) {
