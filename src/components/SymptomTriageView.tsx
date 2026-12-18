@@ -97,7 +97,12 @@ export function SymptomTriageView({ vehicle, latestScan, onAddVehicle }: Props) 
       }
       setResult(data as unknown as SymptomTriageResult);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to analyze symptoms.');
+      const msg = err instanceof Error ? err.message : 'Unable to analyze symptoms.';
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        setError('Connection to the diagnostic server timed out or was interrupted. Please click Analyze Symptoms again.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }

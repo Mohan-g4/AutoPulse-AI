@@ -311,26 +311,49 @@ Return accurate, mechanically grounded fault predictions, remaining useful life 
     'You are a senior automotive diagnostic engineer and predictive maintenance specialist. Provide concise, mechanically accurate, non-alarmist fault predictions grounded strictly in the telemetry values provided.';
 
   try {
+    const withTimeout = <T>(p: Promise<T>, ms: number, label: string): Promise<T> =>
+      new Promise<T>((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`${label} timed out (503 high demand)`)), ms);
+        p.then(
+          (v) => {
+            clearTimeout(t);
+            resolve(v);
+          },
+          (e) => {
+            clearTimeout(t);
+            reject(e);
+          },
+        );
+      });
+
     let interaction;
     try {
-      interaction = await ai.interactions.create({
-        model: 'gemini-4-hydrogen',
-        input: prompt,
-        system_instruction: sys,
-        generation_config: { thinking_level: 'low' },
-        store: false,
-        response_format: { type: 'text', mime_type: 'application/json', schema },
-      });
+      interaction = await withTimeout(
+        ai.interactions.create({
+          model: 'gemini-4-hydrogen',
+          input: prompt,
+          system_instruction: sys,
+          generation_config: { thinking_level: 'low' },
+          store: false,
+          response_format: { type: 'text', mime_type: 'application/json', schema },
+        }),
+        4500,
+        'gemini-4-hydrogen',
+      );
     } catch (err) {
       if (!isTransient(err)) throw err;
-      interaction = await ai.interactions.create({
-        model: 'gemini-3.5-flash-lite',
-        input: prompt,
-        system_instruction: sys,
-        generation_config: { thinking_level: 'minimal' },
-        store: false,
-        response_format: { type: 'text', mime_type: 'application/json', schema },
-      });
+      interaction = await withTimeout(
+        ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          input: prompt,
+          system_instruction: sys,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+          response_format: { type: 'text', mime_type: 'application/json', schema },
+        }),
+        15000,
+        'gemini-3.5-flash-lite',
+      );
     }
 
     const rawText = interaction.output_text?.trim();

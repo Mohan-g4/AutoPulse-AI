@@ -27,22 +27,22 @@ export function getUpstreamStatus(err: unknown): number {
   return 500;
 }
 
-async function runWithRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastErr = err;
-      if (!isTransientUpstreamError(err)) {
-        throw err;
-      }
-      if (attempt < maxAttempts) {
-        await new Promise((r) => setTimeout(r, 700 * attempt));
-      }
-    }
-  }
-  throw lastErr;
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms (503 high demand)`));
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
 }
 
 async function runInteractionWithFallback(params: {
@@ -56,34 +56,34 @@ async function runInteractionWithFallback(params: {
 }) {
   const ai = getAiClient();
   try {
-    return await runWithRetry(
-      () =>
-        ai.interactions.create({
-          model: 'gemini-4-hydrogen',
-          input: params.input,
-          system_instruction: params.system_instruction,
-          generation_config: { thinking_level: 'low' },
-          store: false,
-          response_format: params.response_format,
-        }),
-      2,
+    return await withTimeout(
+      ai.interactions.create({
+        model: 'gemini-4-hydrogen',
+        input: params.input,
+        system_instruction: params.system_instruction,
+        generation_config: { thinking_level: 'low' },
+        store: false,
+        response_format: params.response_format,
+      }),
+      4500,
+      'gemini-4-hydrogen',
     );
   } catch (primaryErr) {
     if (!isTransientUpstreamError(primaryErr)) {
       throw primaryErr;
     }
-    console.warn('gemini-4-hydrogen transient error, falling back to gemini-3.5-flash-lite');
-    return await runWithRetry(
-      () =>
-        ai.interactions.create({
-          model: 'gemini-3.5-flash-lite',
-          input: params.input,
-          system_instruction: params.system_instruction,
-          generation_config: { thinking_level: 'minimal' },
-          store: false,
-          response_format: params.response_format,
-        }),
-      2,
+    console.warn('gemini-4-hydrogen slow/transient, switching to gemini-3.5-flash-lite');
+    return await withTimeout(
+      ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
+        input: params.input,
+        system_instruction: params.system_instruction,
+        generation_config: { thinking_level: 'minimal' },
+        store: false,
+        response_format: params.response_format,
+      }),
+      15000,
+      'gemini-3.5-flash-lite',
     );
   }
 }

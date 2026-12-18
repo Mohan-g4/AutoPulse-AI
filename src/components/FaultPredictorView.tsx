@@ -134,7 +134,12 @@ export function FaultPredictorView({
       setReport(typedReport);
       await onScanSaved(vehicle, telemetry, typedReport);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to complete AI prediction.');
+      const msg = err instanceof Error ? err.message : 'Unable to complete AI prediction.';
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        setError('Connection to the diagnostic server timed out or was interrupted. Please click Run AI Fault Prediction again.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setRunning(false);
     }
